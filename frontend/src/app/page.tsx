@@ -13,6 +13,7 @@ import {
 import DragDrop from '../components/DragDrop';
 import CSVTable from '../components/CSVTable';
 import ProgressIndicator from '../components/ProgressIndicator';
+import ApiKeySetup from '../components/ApiKeySetup';
 
 type Step = 'upload' | 'preview' | 'processing' | 'result';
 
@@ -50,6 +51,8 @@ export default function Home() {
   const [stats, setStats] = useState<Stats>({ totalImported: 0, totalSkipped: 0, totalProcessed: 0 });
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [apiKeys, setApiKeys] = useState({ geminiKey: '', openaiKey: '' });
+  const [usedAI, setUsedAI] = useState(false);
 
   // Mapped headers list to display in results table
   const mappedHeaders = [
@@ -96,9 +99,10 @@ export default function Home() {
     try {
       const formData = new FormData();
       formData.append('file', file);
+      formData.append('geminiKey', apiKeys.geminiKey);
+      formData.append('openaiKey', apiKeys.openaiKey);
 
-      // Make API call to backend Express server
-      const response = await fetch('http://localhost:5001/api/import', {
+      const response = await fetch('/api/import', {
         method: 'POST',
         body: formData,
       });
@@ -112,6 +116,7 @@ export default function Home() {
       
       clearInterval(progressInterval);
       setProgress(100);
+      setUsedAI(!!data.usedAI);
 
       // Map the array to include a combined mobile field for table readability
       const recordsWithMobile = (data.records || []).map((rec: any) => ({
@@ -187,6 +192,7 @@ export default function Home() {
     setStats({ totalImported: 0, totalSkipped: 0, totalProcessed: 0 });
     setProgress(0);
     setError(null);
+    setUsedAI(false);
     setStep('upload');
   };
 
@@ -244,6 +250,7 @@ export default function Home() {
                 No matter where you exported it from (Facebook, Google Ads, Real Estate CRMs, or your own Excel), we'll map it.
               </p>
             </div>
+            <ApiKeySetup onKeysChange={setApiKeys} />
             <DragDrop onDataParsed={handleDataParsed} onError={setError} />
           </div>
         )}
@@ -307,10 +314,16 @@ export default function Home() {
                 <span className="text-3xl font-extrabold text-indigo-400">{stats.totalProcessed}</span>
               </div>
               <div className="glass-panel p-6 flex flex-col justify-between">
-                <span className="block text-xs font-semibold text-gray-400 uppercase tracking-wider">AI Schema Accuracy</span>
-                <span className="text-xs font-bold text-emerald-400 flex items-center gap-1 mt-1">
-                  <Sparkles className="w-3.5 h-3.5" /> 100% Fully Auto-Mapped
-                </span>
+                <span className="block text-xs font-semibold text-gray-400 uppercase tracking-wider">Mapping Mode</span>
+                {usedAI ? (
+                  <span className="text-xs font-bold text-emerald-400 flex items-center gap-1 mt-1">
+                    <Sparkles className="w-3.5 h-3.5" /> AI Auto-Mapped
+                  </span>
+                ) : (
+                  <span className="text-xs font-bold text-amber-400 flex items-center gap-1 mt-1">
+                    <Sparkles className="w-3.5 h-3.5" /> Rule-Based Fallback
+                  </span>
+                )}
               </div>
             </div>
 
